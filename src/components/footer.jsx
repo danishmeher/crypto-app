@@ -1,13 +1,13 @@
-import React from 'react'
-import { useState } from 'react'
-import "./footer.css"
-const footer = () => {
-  const date = new Date()
-  return (
-    <div className='footer'>
-        <p>Copyright @ {date.getFullYear()}, Danish - All Right Reserved.</p>
-    </div>
-  )
-}
+import React from "react";
+import "./footer.css";
 
-export default footer
+const Footer = () => {
+  const date = new Date();
+  return (
+    <div className="footer">
+      <p>Copyright @ {date.getFullYear()}, Danish - All Rights Reserved.</p>
+    </div>
+  );
+};
+
+export default Footer;

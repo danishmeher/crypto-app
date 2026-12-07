@@ -1,42 +1,54 @@
-import { createContext ,useEffect,useState } from "react";
-
-export const CoinContext = createContext();
+import { useEffect, useState } from "react";
+import { CoinContext } from "./coinContextDef";
 
 const CoinContextProvider = (props) => {
   const [allcoin, setallcoin] = useState([]);
   const [currency, setcurrency] = useState({ name: "USD", symbol: "$" });
 
-  const fetchAllCoin = async () => {
-    const options = {
-      method: "GET",
-      headers: {
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchAllCoin = async () => {
+      const apiKey = import.meta.env.VITE_COINGECKO_API_KEY;
+      const headers = {
         accept: "application/json",
-        "x-cg-demo-api-key": "CG-UMinFwQqRzmszTmWHqiPqLsY",
-      },
+        ...(apiKey ? { "x-cg-demo-api-key": apiKey } : {}),
+      };
+
+      try {
+        const res = await fetch(
+          `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currency.name.toLowerCase()}&include_tokens=top`,
+          { method: "GET", headers, signal: controller.signal }
+        );
+        if (!res.ok) {
+          throw new Error(`CoinGecko API error: ${res.status}`);
+        }
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          setallcoin(data);
+        }
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          console.error(err);
+        }
+      }
     };
 
-    fetch(
-      `https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currency.name}&include_tokens=top`,
-      options
-    )
-      .then((res) => res.json())
-      .then((res) => setallcoin(res))
-      .catch((err) => console.error(err));
-  };
-
-    useEffect(()=>{
-      fetchAllCoin();
-    },[currency])
-    
-  
+    fetchAllCoin();
+    return () => controller.abort();
+  }, [currency]);
 
   const contextvalue = {
-    allcoin,currency,setcurrency
+    allcoin,
+    currency,
+    setcurrency,
   };
+
   return (
     <CoinContext.Provider value={contextvalue}>
       {props.children}
     </CoinContext.Provider>
   );
 };
+
 export default CoinContextProvider;

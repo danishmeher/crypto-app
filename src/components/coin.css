@@ -8,7 +8,7 @@
     width: 65px;
     height: 65px;
     place-self: center;
-    border: 5px solid#bdbdbd;
+    border: 5px solid #bdbdbd;
     border-top-color:#4500c6 ;
     border-radius: 50%;
     animation: rotate 2s infinite;
@@ -36,10 +36,39 @@
     font-size: 44px;
     font-weight: 500;
 }
+.timeframe-controls{
+    max-width: 600px;
+    margin: 0 auto 18px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.timeframe-controls button{
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: transparent;
+    color: #d6d6e0;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.timeframe-controls button.active,
+.timeframe-controls button:hover{
+    background: #7927ff;
+    border-color: #7927ff;
+    color: white;
+}
 .chart{
     max-width: 600px;
     height: 250px;
     margin: auto;
+    transition: opacity 0.2s ease;
+}
+.chart.chart-loading{
+    opacity: 0.55;
 }
 .coin-info{
     max-width: 600px;

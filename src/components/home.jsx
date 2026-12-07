@@ -1,87 +1,259 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import "./home.css";
-import { CoinContext } from "./coincontext";
+import { CoinContext } from "./coinContextDef";
 import { Link } from "react-router-dom";
-const home = () => {
+
+const WATCHLIST_KEY = "crypto_watchlist";
+
+const Home = () => {
   const { allcoin, currency } = useContext(CoinContext);
-  const [displayCoin, setdisplayCoin] = useState([]);
-  const [input, setinput] = useState("")
-
-  const inputHandler = (event)=>{
-    setinput(event.target.value)
-    if(event.target.value===""){
-        setdisplayCoin(allcoin);
+  const [input, setinput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visibleCount, setVisibleCount] = useState(10);
+  const [activeTab, setActiveTab] = useState("all");
+  const [sortConfig, setSortConfig] = useState({
+    key: "market_cap_rank",
+    direction: "asc",
+  });
+  const [watchlist, setWatchlist] = useState(() => {
+    try {
+      const saved = localStorage.getItem(WATCHLIST_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
     }
-  }
-
-  const searchHandler = async (event)=>{
-    event.preventDefault();
-    const coins = await allcoin.filter((item)=>{
-       return item.name.toLowerCase().includes(input.toLowerCase())
-    })
-    setdisplayCoin(coins)
-    
-  }
+  });
 
   useEffect(() => {
-    setdisplayCoin(allcoin);
-  }, [allcoin]);
+    try {
+      localStorage.setItem(WATCHLIST_KEY, JSON.stringify(watchlist));
+    } catch {
+      // ignore storage errors
+    }
+  }, [watchlist]);
+
+  const toggleWatchlist = (event, coinId) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setWatchlist((prev) =>
+      prev.includes(coinId)
+        ? prev.filter((id) => id !== coinId)
+        : [...prev, coinId]
+    );
+  };
+
+  const inputHandler = (event) => {
+    const val = event.target.value;
+    setinput(val);
+    if (val === "") {
+      setSearchQuery("");
+      setVisibleCount(10);
+    }
+  };
+
+  const searchHandler = (event) => {
+    event.preventDefault();
+    setSearchQuery(input.trim().toLowerCase());
+    setVisibleCount(10);
+  };
+
+  const handleSort = (key) => {
+    setSortConfig((prev) => ({
+      key,
+      direction:
+        prev.key === key && prev.direction === "asc" ? "desc" : "asc",
+    }));
+  };
+
+  const getSortIndicator = (key) => {
+    if (sortConfig.key !== key) return "";
+    return sortConfig.direction === "asc" ? " ▲" : " ▼";
+  };
+
+  const processedCoins = useMemo(() => {
+    let list = [...allcoin];
+
+    if (activeTab === "watchlist") {
+      list = list.filter((item) => watchlist.includes(item.id));
+    }
+
+    if (searchQuery) {
+      list = list.filter(
+        (item) =>
+          item.name.toLowerCase().includes(searchQuery) ||
+          item.symbol.toLowerCase().includes(searchQuery)
+      );
+    }
+
+    list.sort((a, b) => {
+      const aVal = a[sortConfig.key] ?? 0;
+      const bVal = b[sortConfig.key] ?? 0;
+      return sortConfig.direction === "asc" ? aVal - bVal : bVal - aVal;
+    });
+
+    return list;
+  }, [allcoin, activeTab, watchlist, searchQuery, sortConfig]);
 
   return (
     <div className="home">
       <div className="hero">
         <h1>
-          Larget <br /> Crypto MarketPlace
+          Largest <br /> Crypto MarketPlace
         </h1>
         <p>
-          Welcome to the world's largest cryptocurrency marketplace. Sign up to
-          explore the more about cryptos.
+          Welcome to the world's largest cryptocurrency marketplace. Track live
+          prices, historical charts, and market trends in real time.
         </p>
         <form onSubmit={searchHandler}>
-          <input onChange={inputHandler} value={input} list="coin-list" type="text" placeholder="Search Crypto.." required />
+          <input
+            onChange={inputHandler}
+            value={input}
+            list="coin-list"
+            type="text"
+            placeholder="Search Crypto.."
+            required
+          />
 
-          <datalist id='coin-list'>
-            {allcoin.map((item,index)=>(<option key={index} value={item.name}/>))}
+          <datalist id="coin-list">
+            {allcoin.map((item) => (
+              <option key={item.id} value={item.name} />
+            ))}
           </datalist>
-
-
 
           <button type="submit">Search</button>
         </form>
       </div>
-      <div className="crypto-table">
-        <div className="table-layout">
-          <p>#</p>
-          <p>Coins</p>
-          <p>Price</p>
-          <p style={{ textAlign: "center" }}>24H Change</p>
-          <p className="market-cap">Market Cap</p>
-        </div>
-        {displayCoin.slice(0, 10).map((item, index) => (
-          <Link to={`/coin/${item.id}`} className="table-layout" key={index}>
-            <p>{item.market_cap_rank}</p>
-            <div>
-              <img src={item.image} alt="" />
-              <p>{item.name + " - " + item.symbol}</p>
-            </div>
-            <p>
-              {currency.symbol} {item.current_price.toLocaleString()}
-            </p>
-            <p
-              className={item.price_change_percentage_24h > 0 ? "green" : "red"}
-            >
-              {item.price_change_percentage_24h.toFixed(2)} %
-            </p>
 
-            <p className="market-cap">
-              {currency.symbol}
-              {item.market_cap.toLocaleString()}
-            </p>
-          </Link>
-        ))}
+      <div className="table-controls">
+        <button
+          type="button"
+          className={activeTab === "all" ? "active" : ""}
+          onClick={() => {
+            setActiveTab("all");
+            setVisibleCount(10);
+          }}
+        >
+          All Coins
+        </button>
+        <button
+          type="button"
+          className={activeTab === "watchlist" ? "active" : ""}
+          onClick={() => {
+            setActiveTab("watchlist");
+            setVisibleCount(10);
+          }}
+        >
+          ★ Watchlist ({watchlist.length})
+        </button>
       </div>
+
+      <div className="crypto-table">
+        <div className="table-layout table-header">
+          <p className="sortable" onClick={() => handleSort("market_cap_rank")}>
+            #{getSortIndicator("market_cap_rank")}
+          </p>
+          <p>Coins</p>
+          <p className="sortable" onClick={() => handleSort("current_price")}>
+            Price{getSortIndicator("current_price")}
+          </p>
+          <p
+            className="sortable"
+            style={{ textAlign: "center" }}
+            onClick={() => handleSort("price_change_percentage_24h")}
+          >
+            24H Change{getSortIndicator("price_change_percentage_24h")}
+          </p>
+          <p
+            className="market-cap sortable"
+            onClick={() => handleSort("market_cap")}
+          >
+            Market Cap{getSortIndicator("market_cap")}
+          </p>
+        </div>
+
+        {processedCoins.length === 0 ? (
+          <div className="empty-state">
+            {activeTab === "watchlist"
+              ? "Your watchlist is empty. Click the ★ icon next to any coin to save it."
+              : "No cryptocurrencies matched your search."}
+          </div>
+        ) : (
+          processedCoins.slice(0, visibleCount).map((item) => {
+            const isSaved = watchlist.includes(item.id);
+            return (
+              <Link
+                to={`/coin/${item.id}`}
+                className="table-layout"
+                key={item.id}
+              >
+                <div className="rank-cell">
+                  <button
+                    type="button"
+                    className={`star-btn ${isSaved ? "saved" : ""}`}
+                    aria-label={
+                      isSaved ? "Remove from watchlist" : "Add to watchlist"
+                    }
+                    onClick={(e) => toggleWatchlist(e, item.id)}
+                  >
+                    {isSaved ? "★" : "☆"}
+                  </button>
+                  <span>{item.market_cap_rank ?? "-"}</span>
+                </div>
+                <div className="coin-cell">
+                  <img src={item.image} alt={item.name} />
+                  <p>{item.name + " - " + item.symbol}</p>
+                </div>
+                <p>
+                  {item.current_price != null
+                    ? `${currency.symbol} ${item.current_price.toLocaleString()}`
+                    : "N/A"}
+                </p>
+                <p
+                  className={
+                    (item.price_change_percentage_24h ?? 0) > 0
+                      ? "green"
+                      : "red"
+                  }
+                >
+                  {item.price_change_percentage_24h != null
+                    ? `${item.price_change_percentage_24h.toFixed(2)} %`
+                    : "N/A"}
+                </p>
+
+                <p className="market-cap">
+                  {item.market_cap != null
+                    ? `${currency.symbol}${item.market_cap.toLocaleString()}`
+                    : "N/A"}
+                </p>
+              </Link>
+            );
+          })
+        )}
+      </div>
+
+      {processedCoins.length > 10 && (
+        <div className="load-more-wrap">
+          {visibleCount < processedCoins.length ? (
+            <button
+              type="button"
+              className="load-more-btn"
+              onClick={() => setVisibleCount((prev) => prev + 10)}
+            >
+              Show More
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="load-more-btn"
+              onClick={() => setVisibleCount(10)}
+            >
+              Show Less
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 };
 
-export default home;
+export default Home;
