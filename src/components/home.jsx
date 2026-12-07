@@ -6,9 +6,8 @@ import { Link } from "react-router-dom";
 const WATCHLIST_KEY = "crypto_watchlist";
 
 const Home = () => {
-  const { allcoin, currency } = useContext(CoinContext);
+  const { allcoin, currency, priceTrends } = useContext(CoinContext);
   const [input, setinput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(10);
   const [activeTab, setActiveTab] = useState("all");
   const [sortConfig, setSortConfig] = useState({
@@ -43,18 +42,12 @@ const Home = () => {
   };
 
   const inputHandler = (event) => {
-    const val = event.target.value;
-    setinput(val);
-    if (val === "") {
-      setSearchQuery("");
-      setVisibleCount(10);
-    }
+    setinput(event.target.value);
+    setVisibleCount(10);
   };
 
   const searchHandler = (event) => {
     event.preventDefault();
-    setSearchQuery(input.trim().toLowerCase());
-    setVisibleCount(10);
   };
 
   const handleSort = (key) => {
@@ -77,11 +70,12 @@ const Home = () => {
       list = list.filter((item) => watchlist.includes(item.id));
     }
 
-    if (searchQuery) {
+    const query = input.trim().toLowerCase();
+    if (query) {
       list = list.filter(
         (item) =>
-          item.name.toLowerCase().includes(searchQuery) ||
-          item.symbol.toLowerCase().includes(searchQuery)
+          item.name.toLowerCase().includes(query) ||
+          item.symbol.toLowerCase().includes(query)
       );
     }
 
@@ -92,7 +86,7 @@ const Home = () => {
     });
 
     return list;
-  }, [allcoin, activeTab, watchlist, searchQuery, sortConfig]);
+  }, [allcoin, activeTab, watchlist, input, sortConfig]);
 
   return (
     <div className="home">
@@ -108,43 +102,38 @@ const Home = () => {
           <input
             onChange={inputHandler}
             value={input}
-            list="coin-list"
             type="text"
             placeholder="Search Crypto.."
-            required
+            autoComplete="off"
           />
-
-          <datalist id="coin-list">
-            {allcoin.map((item) => (
-              <option key={item.id} value={item.name} />
-            ))}
-          </datalist>
 
           <button type="submit">Search</button>
         </form>
       </div>
 
       <div className="table-controls">
-        <button
-          type="button"
-          className={activeTab === "all" ? "active" : ""}
-          onClick={() => {
-            setActiveTab("all");
-            setVisibleCount(10);
-          }}
-        >
-          All Coins
-        </button>
-        <button
-          type="button"
-          className={activeTab === "watchlist" ? "active" : ""}
-          onClick={() => {
-            setActiveTab("watchlist");
-            setVisibleCount(10);
-          }}
-        >
-          ★ Watchlist ({watchlist.length})
-        </button>
+        <div className="table-tabs">
+          <button
+            type="button"
+            className={activeTab === "all" ? "active" : ""}
+            onClick={() => {
+              setActiveTab("all");
+              setVisibleCount(10);
+            }}
+          >
+            All Coins
+          </button>
+          <button
+            type="button"
+            className={activeTab === "watchlist" ? "active" : ""}
+            onClick={() => {
+              setActiveTab("watchlist");
+              setVisibleCount(10);
+            }}
+          >
+            ★ Watchlist ({watchlist.length})
+          </button>
+        </div>
       </div>
 
       <div className="crypto-table">
@@ -203,9 +192,20 @@ const Home = () => {
                   <img src={item.image} alt={item.name} />
                   <p>{item.name + " - " + item.symbol}</p>
                 </div>
-                <p>
+                <p
+                  className={
+                    priceTrends[item.id] === "up"
+                      ? "price-up"
+                      : priceTrends[item.id] === "down"
+                        ? "price-down"
+                        : ""
+                  }
+                >
                   {item.current_price != null
-                    ? `${currency.symbol} ${item.current_price.toLocaleString()}`
+                    ? `${currency.symbol} ${item.current_price.toLocaleString(
+                        undefined,
+                        { maximumFractionDigits: 6 }
+                      )}`
                     : "N/A"}
                 </p>
                 <p

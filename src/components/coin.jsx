@@ -19,7 +19,7 @@ const Coin = () => {
   const [days, setDays] = useState(10);
   const [chartLoading, setChartLoading] = useState(false);
   const [error, setError] = useState(null);
-  const { currency } = useContext(CoinContext);
+  const { allcoin, currency, priceTrends } = useContext(CoinContext);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -100,10 +100,21 @@ const Coin = () => {
   }
 
   const currencyKey = currency.name.toLowerCase();
-  const currentPrice = coinData?.market_data?.current_price?.[currencyKey];
+  const liveCoin = allcoin.find((item) => item.id === coinid);
+  const currentPrice =
+    liveCoin?.current_price ??
+    coinData?.market_data?.current_price?.[currencyKey];
   const marketCap = coinData?.market_data?.market_cap?.[currencyKey];
-  const high24h = coinData?.market_data?.high_24h?.[currencyKey];
-  const low24h = coinData?.market_data?.low_24h?.[currencyKey];
+  const high24h =
+    liveCoin?.high_24h ?? coinData?.market_data?.high_24h?.[currencyKey];
+  const low24h =
+    liveCoin?.low_24h ?? coinData?.market_data?.low_24h?.[currencyKey];
+  const trendClass =
+    priceTrends[coinid] === "up"
+      ? "price-up"
+      : priceTrends[coinid] === "down"
+        ? "price-down"
+        : "";
 
   if (coinData && historicalData) {
     return (
@@ -139,9 +150,11 @@ const Coin = () => {
           </ul>
           <ul>
             <li>Current Price</li>
-            <li>
+            <li className={trendClass}>
               {currentPrice != null
-                ? `${currency.symbol}${currentPrice.toLocaleString()}`
+                ? `${currency.symbol}${currentPrice.toLocaleString(undefined, {
+                    maximumFractionDigits: 6,
+                  })}`
                 : "N/A"}
             </li>
           </ul>
@@ -157,7 +170,9 @@ const Coin = () => {
             <li>24h High</li>
             <li>
               {high24h != null
-                ? `${currency.symbol}${high24h.toLocaleString()}`
+                ? `${currency.symbol}${high24h.toLocaleString(undefined, {
+                    maximumFractionDigits: 6,
+                  })}`
                 : "N/A"}
             </li>
           </ul>
@@ -165,7 +180,9 @@ const Coin = () => {
             <li>24h Low</li>
             <li>
               {low24h != null
-                ? `${currency.symbol}${low24h.toLocaleString()}`
+                ? `${currency.symbol}${low24h.toLocaleString(undefined, {
+                    maximumFractionDigits: 6,
+                  })}`
                 : "N/A"}
             </li>
           </ul>

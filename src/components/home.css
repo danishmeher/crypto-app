@@ -57,7 +57,25 @@
   max-width: 800px;
   margin: 0 auto 16px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.table-tabs {
+  display: flex;
+  gap: 10px;
+}
+
+.price-up {
+  color: #7dff8b;
+  transition: color 0.3s ease;
+}
+
+.price-down {
+  color: #ff7a7a;
+  transition: color 0.3s ease;
 }
 
 .table-controls button {
